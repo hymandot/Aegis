@@ -1,0 +1,14 @@
+/target/
+/dashboard/node_modules/
+/data/
+/.aegis/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+*.pem
+*.key
+*.csr
+*.srl
+
+.mypy_cache/
+.ruff_cache/

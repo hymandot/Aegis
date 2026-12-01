@@ -1,0 +1,72 @@
+services:
+  edge:
+    build: .
+    image: aegis-edge:0.1.0
+    user: "${AEGIS_UID:-65532}:${AEGIS_GID:-65532}"
+    command:
+      - --database
+      - /data/edge.sqlite3
+      - --http
+      - 0.0.0.0:8080
+      - --mqtt
+      - 0.0.0.0:8883
+      - --tls-certificate
+      - /run/aegis/gateway.pem
+      - --tls-key
+      - /run/aegis/gateway.key
+      - --tls-client-ca
+      - /run/aegis/ca.pem
+      - --bootstrap-token-file
+      - /run/aegis/bootstrap.token
+      - --bootstrap-certificate-sha256-file
+      - /run/aegis/admin.fingerprint
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8883:8883"
+    volumes:
+      - ./data/edge:/data
+      - ./.aegis/pki/gateway.pem:/run/aegis/gateway.pem:ro
+      - ./.aegis/pki/gateway.key:/run/aegis/gateway.key:ro
+      - ./.aegis/pki/ca.pem:/run/aegis/ca.pem:ro
+      - ./.aegis/pki/bootstrap.token:/run/aegis/bootstrap.token:ro
+      - ./.aegis/pki/admin.fingerprint:/run/aegis/admin.fingerprint:ro
+    mem_limit: 512m
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    restart: unless-stopped
+  analytics:
+    image: aegis-edge:0.1.0
+    profiles: [analytics]
+    depends_on: [edge]
+    user: "${AEGIS_UID:-65532}:${AEGIS_GID:-65532}"
+    entrypoint: [python3, -m, aegis]
+    command:
+      - --api
+      - https://edge:8080
+      - --ca
+      - /run/aegis/ca.pem
+      - --certificate
+      - /run/aegis/analytics.pem
+      - --key
+      - /run/aegis/analytics.key
+      - --token-file
+      - /run/aegis/analytics.token
+      - analytics
+      - --state
+      - /data/models.sqlite3
+    volumes:
+      - ./data/analytics:/data
+      - ./.aegis/pki/ca.pem:/run/aegis/ca.pem:ro
+      - ./.aegis/pki/analytics.pem:/run/aegis/analytics.pem:ro
+      - ./.aegis/pki/analytics.key:/run/aegis/analytics.key:ro
+      - ./.aegis/analytics.token:/run/aegis/analytics.token:ro
+    mem_limit: 256m
+    pids_limit: 32
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    restart: unless-stopped

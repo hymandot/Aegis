@@ -1,0 +1,83 @@
+{
+  "simulation": {
+    "devices": 100,
+    "rounds": 80,
+    "seed": 20261,
+    "transport": "localhost MQTT QoS 1; isolated TCP relay for WAN replication; explicit plaintext demo mode"
+  },
+  "host": {
+    "architecture": "x86_64",
+    "logical_cpus": 4,
+    "python": "3.13.5"
+  },
+  "ingest": {
+    "online": {
+      "acked": 2000,
+      "active_publish_seconds": 0.6343592899993382,
+      "messages_per_active_second": 3152.787436914633,
+      "client_publish_ack_ms": {
+        "p50": 6.445920500027569,
+        "p95": 8.359604000361287,
+        "p99": 16.008104999855277,
+        "max": 30.126182000458357
+      }
+    },
+    "offline": {
+      "acked": 2905,
+      "active_publish_seconds": 1.1868504419999226,
+      "messages_per_active_second": 2447.654647290589,
+      "client_publish_ack_ms": {
+        "p50": 7.553840000582568,
+        "p95": 15.053803000228072,
+        "p99": 23.48746899951948,
+        "max": 39.71580100005667
+      }
+    },
+    "reconnected": {
+      "acked": 3000,
+      "active_publish_seconds": 1.0565285720022075,
+      "messages_per_active_second": 2839.487808942787,
+      "client_publish_ack_ms": {
+        "p50": 7.016959500560915,
+        "p95": 12.14214800074842,
+        "p99": 15.259428999343072,
+        "max": 25.29442300055962
+      }
+    }
+  },
+  "partition": {
+    "seconds": 2.6319785480000064,
+    "offline_local_analysis_records_including_warmup": 4905,
+    "rule_alerts_in_recent_window": 87,
+    "failed_devices": 5,
+    "generated_but_untransmitted": 95,
+    "queue_recovered_after_process_kill": 1455,
+    "queue_before_reconnect": 2905,
+    "drain_seconds": 1.6685268080000242,
+    "acknowledged_records": 7905,
+    "exact_replica_records": 7905,
+    "duplicates": 0
+  },
+  "memory_kib_high_water": {
+    "edge_across_processes": 13856,
+    "receiver": 11228,
+    "scenario_and_analytics_python": 53880
+  },
+  "anomaly_evaluation": {
+    "true_positive": 290,
+    "false_positive": 0,
+    "true_negative": 9695,
+    "false_negative": 15,
+    "precision": 1.0,
+    "recall": 0.9508196721311475,
+    "accuracy": 0.9985,
+    "f1": 0.9747899159663865,
+    "wearing_devices": 10,
+    "wearing_devices_warned": 10,
+    "false_maintenance_warnings": 0,
+    "mean_rounds_before_round_60": 11.9,
+    "seed": 20262,
+    "rounds": 100,
+    "devices": 100
+  }
+}

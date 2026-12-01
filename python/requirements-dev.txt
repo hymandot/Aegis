@@ -1,0 +1,5 @@
+mypy==1.16.1
+mypy_extensions==1.2.0
+pathspec==1.1.1
+ruff==0.17.6
+typing_extensions==4.16.0
