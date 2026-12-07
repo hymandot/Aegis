@@ -34,11 +34,18 @@ let history = [];
 let selected = '';
 let metric = 'temperature';
 let page = 0;
-let refreshActive = false;
 let selectionEpoch = 0;
-let sessionEpoch = 0;
-async function request(path) {
-    const response = await fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${bearer}` }, signal: AbortSignal.timeout(6000) });
+let session = new AbortController();
+let refreshing;
+function beginSession(token) {
+    session.abort();
+    session = new AbortController();
+    bearer = token;
+}
+async function request(path, sessionSignal = session.signal) {
+    sessionSignal.throwIfAborted();
+    const signal = AbortSignal.any([sessionSignal, AbortSignal.timeout(6000)]);
+    const response = await fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${bearer}` }, signal });
     if (response.status === 401)
         throw new Error('The access token was rejected.');
     if (response.status === 403)
@@ -47,7 +54,9 @@ async function request(path) {
         throw new Error(`The gateway returned HTTP ${response.status}.`);
     return response;
 }
-async function get(path) { return (await request(path)).json(); }
+async function get(path, signal = session.signal) {
+    return (await request(path, signal)).json();
+}
 function setBadge(label, state) {
     const node = element('gateway', HTMLSpanElement);
     node.className = `status ${state}`;
@@ -157,12 +166,21 @@ function renderFleet() {
     const lastPage = Math.max(0, Math.ceil(matches.length / pageSize) - 1);
     page = Math.min(page, lastPage);
     const tbody = element('devices', HTMLTableSectionElement);
+    const focusedDevice = document.activeElement instanceof HTMLButtonElement
+        ? document.activeElement.dataset.device : undefined;
     const rows = matches.slice(page * pageSize, (page + 1) * pageSize).map((device) => {
         const row = make('tr');
         const link = make('button', device.label);
         link.className = 'device-link';
         link.setAttribute('aria-pressed', String(device.id === selected));
-        link.addEventListener('click', () => void select(device.id).catch(showError));
+        link.dataset.device = device.id;
+        link.addEventListener('click', () => {
+            const signal = session.signal;
+            void select(device.id).catch((error) => {
+                if (!signal.aborted)
+                    showError(error);
+            });
+        });
         const health = make('span', device.online ? 'Online' : device.phase === 'active' ? 'Offline' : device.phase);
         health.className = `health ${device.online ? '' : device.phase === 'active' ? 'warning' : 'neutral'}`;
         for (const value of [link, health, measurement(device.latest?.temperature, '°C'), measurement(device.latest?.vibration, 'mm/s'), measurement(device.latest?.energy, 'Wh'), device.actuator]) {
@@ -180,6 +198,10 @@ function renderFleet() {
         rows.push(row);
     }
     tbody.replaceChildren(...rows);
+    if (focusedDevice) {
+        const replacement = Array.from(tbody.querySelectorAll('button')).find((button) => button.dataset.device === focusedDevice);
+        (replacement ?? filter).focus({ preventScroll: true });
+    }
     previous.disabled = page === 0;
     next.disabled = page >= lastPage;
     text('fleet-summary', matches.length ? `${page * pageSize + 1}–${Math.min(matches.length, (page + 1) * pageSize)} of ${matches.length} devices` : '0 devices');
@@ -205,11 +227,11 @@ function showError(error) {
     target.textContent = error instanceof Error ? error.message : 'The gateway request failed.';
     target.hidden = false;
 }
-async function loadFleet() {
+async function loadFleet(signal) {
     const result = [];
     let after = '';
     for (let index = 0; index < 50; index += 1) {
-        const devices = await get(`/devices?limit=200&after_device=${encodeURIComponent(after)}`);
+        const devices = await get(`/devices?limit=200&after_device=${encodeURIComponent(after)}`, signal);
         result.push(...devices);
         if (devices.length < 200)
             break;
@@ -218,13 +240,15 @@ async function loadFleet() {
     return result;
 }
 async function refresh() {
-    if (!bearer || refreshActive)
+    const signal = session.signal;
+    if (!bearer || refreshing === signal)
         return;
-    refreshActive = true;
-    const epoch = sessionEpoch;
+    refreshing = signal;
     try {
-        const [status, devices, alerts] = await Promise.all([get('/status'), loadFleet(), get('/alerts?limit=100')]);
-        if (epoch !== sessionEpoch)
+        const [status, devices, alerts] = await Promise.all([
+            get('/status', signal), loadFleet(signal), get('/alerts?limit=100', signal),
+        ]);
+        if (signal.aborted)
             return;
         fleet = devices;
         workspace.hidden = false;
@@ -248,13 +272,14 @@ async function refresh() {
         }
     }
     catch (error) {
-        if (epoch === sessionEpoch) {
+        if (!signal.aborted) {
             setBadge('Gateway unavailable', 'warning');
             showError(error);
         }
     }
     finally {
-        refreshActive = false;
+        if (refreshing === signal)
+            refreshing = undefined;
     }
 }
 for (const [value, label] of measurements) {
@@ -270,18 +295,19 @@ for (const [value, label] of measurements) {
 }
 login.addEventListener('submit', (event) => {
     event.preventDefault();
-    bearer = access.value.trim();
+    beginSession(access.value.trim());
     access.value = '';
-    sessionEpoch += 1;
     void refresh();
 });
 logout.addEventListener('click', () => {
-    bearer = '';
+    beginSession('');
     fleet = [];
     history = [];
     selected = '';
     selectionEpoch += 1;
-    sessionEpoch += 1;
+    filter.value = '';
+    page = 0;
+    element('login-error', HTMLElement).hidden = true;
     workspace.hidden = true;
     login.hidden = false;
     logout.hidden = true;
@@ -296,15 +322,21 @@ exportButton.addEventListener('click', () => {
     if (!selected)
         return;
     const device = selected;
-    void request(`/telemetry?device=${encodeURIComponent(device)}&format=csv&limit=2000`)
+    const signal = session.signal;
+    void request(`/telemetry?device=${encodeURIComponent(device)}&format=csv&limit=2000`, signal)
         .then((response) => response.blob()).then((blob) => {
+        if (signal.aborted)
+            return;
         const url = URL.createObjectURL(blob);
         const download = make('a');
         download.href = url;
         download.download = `${device}-telemetry.csv`;
         download.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }).catch(showError);
+    }).catch((error) => {
+        if (!signal.aborted)
+            showError(error);
+    });
 });
 new ResizeObserver(draw).observe(chart);
 window.setInterval(() => { void refresh(); }, 4000);

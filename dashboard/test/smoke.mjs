@@ -35,6 +35,7 @@ try {
   assert.equal(await page.getByRole('row').count(), 2);
   await page.getByRole('button', { name: 'Cooling Pump' }).click();
   await page.getByText('4 readings').waitFor();
+  assert.equal(await page.locator(':focus').textContent(), 'Cooling Pump');
   await page.getByRole('button', { name: 'Vibration' }).click();
   await page.getByRole('img', { name: /Vibration history, 4 readings/ }).waitFor();
   await page.getByText('0.4 mm/s', { exact: true }).first().waitFor();
@@ -48,6 +49,10 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Connect to the gateway' }).waitFor();
+  await page.getByLabel('Access token').fill(token);
+  await page.getByRole('button', { name: 'Connect' }).click();
+  await page.getByRole('heading', { name: 'Device fleet' }).waitFor();
+  assert.equal(await page.getByLabel('Filter devices').inputValue(), '');
   assert.deepEqual(errors, []);
   console.log('Passed dashboard login, filtering, charts, CSV, mobile layout, and sign-out.');
 } finally {

@@ -6,7 +6,7 @@ COPY dashboard/tsconfig.json ./
 COPY dashboard/src ./src
 RUN npm run build
 
-FROM rust:1.85.1-bookworm AS build
+FROM rust:1.91.1-bookworm AS build
 WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY .cargo ./.cargo
