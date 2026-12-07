@@ -2,29 +2,28 @@
 name = "aegis-edge"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.91"
 license = "MIT"
 
 [dependencies]
-anyhow = "=1.0.98"
+anyhow = "=1.0.103"
 axum = "=0.8.4"
 base64 = "=0.22.1"
 clap = { version = "=4.5.38", features = ["derive", "env"] }
-ed25519-dalek = "=2.1.1"
+ed25519-dalek = "=3.0.0"
 hex = "=0.4.3"
 hyper = { version = "=1.6.0", features = ["http1", "server"] }
 hyper-util = { version = "=0.1.12", features = ["tokio", "service"] }
-rand = "=0.8.5"
+rand = "=0.8.6"
 reqwest = { version = "=0.12.15", default-features = false, features = ["json", "rustls-tls-manual-roots-no-provider"] }
-rusqlite = { version = "=0.34.0", features = ["bundled"] }
-rustls = { version = "=0.23.27", default-features = false, features = ["std", "ring", "tls12"] }
-rustls-pemfile = "=2.2.0"
-serde = { version = "=1.0.219", features = ["derive"] }
-serde_json = { version = "=1.0.140", features = ["float_roundtrip"] }
+rusqlite = { version = "=0.41.0", features = ["bundled", "fallible_uint"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["std", "ring", "tls12"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 sha2 = "=0.10.9"
 subtle = "=2.6.1"
 thiserror = "=2.0.12"
-tokio = { version = "=1.45.0", features = ["macros", "rt-multi-thread", "net", "io-util", "sync", "time", "signal"] }
+tokio = { version = "=1.53.3", features = ["macros", "rt-multi-thread", "net", "io-util", "sync", "time", "signal"] }
 tokio-rustls = { version = "=0.26.2", default-features = false, features = ["ring", "tls12"] }
 
 [dev-dependencies]

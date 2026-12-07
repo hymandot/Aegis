@@ -2,13 +2,15 @@
 
 Aegis is an offline-first industrial telemetry platform. A Tokio and Axum gateway ingests authenticated MQTT readings, maintains digital twins and local history in SQLite, and ships queued telemetry when an upstream receiver is reachable. A dependency-free Python worker scores anomalies and wear trends. A C++20 simulator supplies deterministic sensor data, and an embedded TypeScript dashboard runs without a CDN.
 
+Maintained by [HymanCodes](https://github.com/hymandot).
+
 ## Build and verify
 
-Use Rust 1.85.1 with `rustfmt` and `clippy`, Python 3.12 or later, Node 22, OpenSSL 3, GNU Make, and a C++20 compiler. The first dependency restore requires access to Cargo and npm or pre-populated caches. The release executable, dashboard, simulator, runtime analytics, and tests run without external network access after dependencies are available. Network tests use ordinary unprivileged loopback ports.
+Use Rust 1.91.1 with `rustfmt` and `clippy`, Python 3.12 or later, Node 22, OpenSSL 3, GNU Make, and a C++20 compiler. The first dependency restore requires access to Cargo and npm or pre-populated caches. The release executable, dashboard, simulator, runtime analytics, and tests run without external network access after dependencies are available. Network tests use ordinary unprivileged loopback ports.
 
 ```sh
-rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
-export RUSTUP_TOOLCHAIN=1.85.1
+rustup toolchain install 1.91.1 --profile minimal --component rustfmt --component clippy
+export RUSTUP_TOOLCHAIN=1.91.1
 npm --prefix dashboard ci --ignore-scripts --no-audit --no-fund
 python3 -m pip install -r python/requirements-dev.txt
 make build lint test security-test

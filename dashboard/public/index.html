@@ -11,10 +11,10 @@
 <body>
   <header class="top">
     <div class="brand"><div class="mark" aria-hidden="true">A</div><div><strong>AEGIS</strong><span>EDGE OPERATIONS</span></div></div>
-    <div class="top-right"><span id="gateway" class="status neutral"><i></i> Awaiting sign-in</span><button id="signout" class="secondary" hidden>Sign out</button></div>
+    <div class="top-right"><span id="gateway" class="status neutral" role="status"><i></i> Awaiting sign-in</span><button id="signout" class="secondary" hidden>Sign out</button></div>
   </header>
   <main>
-    <section class="intro"><div><p class="eyebrow">CONTROL ROOM</p><h1>Operations overview</h1></div><div class="timestamp" id="clock">Local gateway</div></section>
+    <section class="intro"><div><h1>Operations overview</h1></div><div class="timestamp" id="clock">Local gateway</div></section>
     <form id="login" class="panel sign-in">
       <div><h2>Connect to the gateway</h2><p>Enter a viewer, operator, or administrator access token.</p></div>
       <div class="credentials"><label for="token" class="sr-only">Access token</label><input id="token" name="token" type="password" placeholder="Access token" autocomplete="off" required><button>Connect</button></div>
@@ -30,18 +30,18 @@
       </section>
       <div class="layout">
         <section class="panel telemetry" aria-labelledby="telemetry-title">
-          <div class="section-top"><div><p class="eyebrow">DEVICE TELEMETRY</p><h2 id="telemetry-title">Live readings</h2><p id="selected-device"></p></div><button id="export" class="secondary" disabled>Export CSV</button></div>
+          <div class="section-top"><div><h2 id="telemetry-title">Live readings</h2><p id="selected-device"></p></div><button id="export" class="secondary" disabled>Export CSV</button></div>
           <div class="metrics" id="metrics" aria-label="Measurement"></div>
           <div class="chart-wrap"><canvas id="plot" aria-label="Historical readings chart" role="img"></canvas><p id="empty-chart">Select a device to see telemetry.</p></div>
           <div class="chart-footer"><span id="reading-count">0 readings</span><span id="latest-value">—</span></div>
         </section>
         <section class="panel activity" aria-labelledby="alerts-title">
-          <div class="section-top"><div><p class="eyebrow">EVENT STREAM</p><h2 id="alerts-title">Recent alerts</h2></div></div>
+          <div class="section-top"><div><h2 id="alerts-title">Recent alerts</h2></div></div>
           <ol id="alerts"></ol>
         </section>
       </div>
       <section class="panel fleet" aria-labelledby="fleet-title">
-        <div class="section-top"><div><p class="eyebrow">DIGITAL TWINS</p><h2 id="fleet-title">Device fleet</h2></div><label class="filter"><span class="sr-only">Filter devices</span><input id="filter" type="search" placeholder="Filter by device name" autocomplete="off"></label></div>
+        <div class="section-top"><div><h2 id="fleet-title">Device fleet</h2></div><label class="filter"><span class="sr-only">Filter devices</span><input id="filter" type="search" placeholder="Filter by device name" autocomplete="off"></label></div>
         <div class="table-scroll"><table><thead><tr><th>Device</th><th>Health</th><th>Temperature</th><th>Vibration</th><th>Energy</th><th>Actuator</th></tr></thead><tbody id="devices"></tbody></table></div>
         <div class="table-footer"><span id="fleet-summary"></span><div><button class="secondary" id="previous">Previous</button><button class="secondary" id="next">Next</button></div></div>
       </section>

@@ -16,19 +16,19 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13.5'
-      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.91.1 --profile minimal --component rustfmt --component clippy
       - run: npm --prefix dashboard ci --ignore-scripts --no-audit --no-fund
       - run: npm --prefix dashboard run build && git diff --exit-code -- dashboard/dist/app.js
       - run: python -m pip install --disable-pip-version-check -r python/requirements-dev.txt
       - run: make lint test security-test
         env:
-          RUSTUP_TOOLCHAIN: '1.85.1'
+          RUSTUP_TOOLCHAIN: '1.91.1'
       - run: npm --prefix dashboard exec -- playwright install --with-deps chromium
       - run: make dashboard-test
         env:
-          RUSTUP_TOOLCHAIN: '1.85.1'
+          RUSTUP_TOOLCHAIN: '1.91.1'
       - run: make benchmark
         env:
-          RUSTUP_TOOLCHAIN: '1.85.1'
+          RUSTUP_TOOLCHAIN: '1.91.1'
       - run: docker compose --profile analytics config --quiet
       - run: docker build --tag aegis-edge:ci .

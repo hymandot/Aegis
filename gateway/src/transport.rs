@@ -8,10 +8,12 @@ use hyper_util::{
     service::TowerToHyperService,
 };
 use rustls::{
-    pki_types::CertificateDer, server::WebPkiClientVerifier, RootCertStore, ServerConfig,
+    pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer},
+    server::WebPkiClientVerifier,
+    RootCertStore, ServerConfig,
 };
 use std::{
-    io::{self, BufReader},
+    io,
     net::SocketAddr,
     path::Path,
     sync::{Arc, RwLock},
@@ -38,10 +40,10 @@ pub enum Security {
 }
 
 fn certificates(path: &Path) -> Result<Vec<CertificateDer<'static>>> {
-    let mut file = BufReader::new(
-        std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?,
-    );
-    let certificates = rustls_pemfile::certs(&mut file).collect::<io::Result<Vec<_>>>()?;
+    let certificates = CertificateDer::pem_file_iter(path)
+        .with_context(|| format!("opening {}", path.display()))?
+        .collect::<Result<Vec<_>, _>>()
+        .with_context(|| format!("reading certificates from {}", path.display()))?;
     if certificates.is_empty() {
         bail!("no PEM certificates in {}", path.display());
     }
@@ -55,8 +57,8 @@ impl Security {
             trust.add(cert)?;
         }
         let verifier = WebPkiClientVerifier::builder(Arc::new(trust)).build()?;
-        let key = rustls_pemfile::private_key(&mut BufReader::new(std::fs::File::open(key)?))?
-            .context("no PEM private key")?;
+        let key = PrivateKeyDer::from_pem_file(key)
+            .with_context(|| format!("reading private key from {}", key.display()))?;
         let tls = ServerConfig::builder_with_protocol_versions(&[&rustls::version::TLS13])
             .with_client_cert_verifier(verifier)
             .with_single_cert(certificates(cert)?, key)?;
