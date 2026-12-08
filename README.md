@@ -45,6 +45,19 @@ python3 -m aegis export --device motor-0001 --format csv --output .aegis/motor-0
 
 Open [the loopback dashboard](http://127.0.0.1:8080/) and sign in with the contents of `.aegis/admin.token`. Start the analytics worker using a dedicated analyst credential. [Operations and Compose](docs/operations.md) describes the secure mTLS configuration, which is the default gateway mode.
 
+## Architecture and configuration
+
+The gateway authenticates MQTT publishers, persists device state in SQLite, and queues outbound telemetry for later delivery. The dashboard reads gateway state over HTTP. The Python analytics worker scores records independently of the ingest path.
+
+| Location | Responsibility |
+| --- | --- |
+| [`gateway/`](gateway) | Tokio and Axum gateway, SQLite persistence, and HTTP API |
+| [`python/aegis/`](python/aegis) | Simulator control, analytics, and administration CLI |
+| [`native/`](native) | C++20 sensor simulator |
+| [`dashboard/`](dashboard) | TypeScript dashboard embedded in the gateway |
+
+Use the [operations guide](docs/operations.md) for mutual TLS trust files, token provisioning, the database path, and Compose settings.
+
 ## Supported scope
 
 The gateway supports physical devices publishing conforming telemetry over mTLS and MQTT 3.1.1. This release has software-simulated actuators and signed firmware trials. Optional ESP32/ESP-IDF firmware and hardware flashing are outside this release. Industrial-site Wi-Fi, sensor calibration, field protocols, and physical safety interlocks require separate hardware validation.
