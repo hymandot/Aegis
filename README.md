@@ -1,27 +1,21 @@
 # Aegis
 
-Aegis is an offline-first industrial telemetry platform. A Tokio and Axum gateway ingests authenticated MQTT readings, maintains digital twins and local history in SQLite, and ships queued telemetry when an upstream receiver is reachable. A dependency-free Python worker scores anomalies and wear trends. A C++20 simulator supplies deterministic sensor data, and an embedded TypeScript dashboard runs without a CDN.
+[![Aegis CI](https://github.com/hymandot/Aegis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hymandot/Aegis/actions/workflows/ci.yml)
 
-## Build and verify
+Aegis is an industrial telemetry gateway that keeps collecting and analyzing data when its uplink goes down. It accepts authenticated MQTT readings, stores device state and history locally in SQLite, and retries queued telemetry once the upstream receiver is reachable.
 
-Use Rust 1.85.1 with `rustfmt` and `clippy`, Python 3.12 or later, Node 22, OpenSSL 3, GNU Make, and a C++20 compiler. The first dependency restore requires access to Cargo and npm or pre-populated caches. The release executable, dashboard, simulator, runtime analytics, and tests run without external network access after dependencies are available. Network tests use ordinary unprivileged loopback ports.
+## Run a simulated fleet
+
+Build with Rust 1.85.1, Node 22, Python 3.12+, OpenSSL 3, GNU Make, and a C++20 compiler. After restoring dependencies, the simulator, gateway, and dashboard can run offline.
 
 ```sh
 rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
 export RUSTUP_TOOLCHAIN=1.85.1
 npm --prefix dashboard ci --ignore-scripts --no-audit --no-fund
-python3 -m pip install -r python/requirements-dev.txt
-make build lint test security-test
-make benchmark
+make build
 ```
 
-Install the Python lint tools inside a virtual environment when using a distribution-managed Python. Run `CHROME_BIN=/path/to/chrome make dashboard-test` for the headless dashboard suite, or install the bundled test browser with `npm --prefix dashboard exec -- playwright install chromium` and run `make dashboard-test`.
-
-[Architecture](docs/architecture.md) · [API and MQTT](docs/api.md) · [Threat model](docs/threat-model.md) · [Operations and Compose](docs/operations.md) · [Benchmark](docs/benchmark.md)
-
-## Run a local simulation
-
-From the repository root, create a private working directory and start the gateway in explicit loopback demo mode.
+Start the gateway in loopback demo mode with a local database and bootstrap token.
 
 ```sh
 umask 077
@@ -32,7 +26,7 @@ target/release/aegis-edge --demo-loopback --database .aegis/edge.sqlite3 \
   --bootstrap-token-file .aegis/bootstrap.token
 ```
 
-In another terminal, generate and publish data for 100 motors. The simulator reuses its private credential file to resume subsequent runs with the same seed and fleet size.
+In a second terminal, publish a reproducible series of readings for 100 simulated motors.
 
 ```sh
 export PYTHONPATH=python
@@ -43,23 +37,29 @@ python3 -m aegis status
 python3 -m aegis export --device motor-0001 --format csv --output .aegis/motor-0001.csv
 ```
 
-Open [the loopback dashboard](http://127.0.0.1:8080/) and sign in with the contents of `.aegis/admin.token`. Start the analytics worker using a dedicated analyst credential. [Operations and Compose](docs/operations.md) describes the secure mTLS configuration, which is the default gateway mode.
+Open [localhost:8080](http://127.0.0.1:8080/) and sign in with the contents of `.aegis/admin.token`. Keep `.aegis/fleet.json` private. The simulator reuses it when the seed and fleet size match.
 
-## Architecture and configuration
+## How the pieces fit
 
-The gateway authenticates MQTT publishers, persists device state in SQLite, and queues outbound telemetry for later delivery. The dashboard reads gateway state over HTTP. The Python analytics worker scores records independently of the ingest path.
-
-| Location | Responsibility |
+| Component | Role |
 | --- | --- |
-| [`gateway/`](gateway) | Tokio and Axum gateway, SQLite persistence, and HTTP API |
-| [`python/aegis/`](python/aegis) | Simulator control, analytics, and administration CLI |
-| [`native/`](native) | C++20 sensor simulator |
-| [`dashboard/`](dashboard) | TypeScript dashboard embedded in the gateway |
+| [Rust gateway](gateway) | Tokio and Axum, MQTT 3.1.1, SQLite device state, and a persistent outbound queue |
+| [Python worker and CLI](python/aegis) | Anomaly scoring, wear trends, simulator control, and administration |
+| [C++20 simulator](native) | Deterministic motor telemetry for local testing |
+| [TypeScript dashboard](dashboard) | Device and telemetry views, embedded in the gateway and served without a CDN |
 
-Use the [operations guide](docs/operations.md) for mutual TLS trust files, token provisioning, the database path, and Compose settings.
+The default gateway mode uses mutual TLS. Conforming physical devices can publish readings, while actuators and signed firmware trials are simulated. The [operations guide](docs/operations.md) covers certificates, dedicated analyst credentials, upstream synchronization, and Compose. See the [threat model](docs/threat-model.md) for deployment assumptions.
 
-## Supported scope
+## Verify the build
 
-The gateway supports physical devices publishing conforming telemetry over mTLS and MQTT 3.1.1. This release has software-simulated actuators and signed firmware trials. Optional ESP32/ESP-IDF firmware and hardware flashing are outside this release. Industrial-site Wi-Fi, sensor calibration, field protocols, and physical safety interlocks require separate hardware validation.
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r python/requirements-dev.txt
+make lint test security-test
+make benchmark
+```
 
-Aegis is distributed under the [MIT License](LICENSE).
+Run `CHROME_BIN=/path/to/chrome make dashboard-test` to check the UI with an installed browser. The [architecture](docs/architecture.md), [HTTP and MQTT reference](docs/api.md), and [recorded benchmark](docs/benchmark.md) explain the design and how it was tested.
+
+[MIT license](LICENSE)
